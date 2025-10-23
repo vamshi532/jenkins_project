@@ -1,36 +1,68 @@
 pipeline {
-  agent any
-  stages {
-    stage('Checkout') { steps { checkout scm } }
-    stage('Setup Python') {
-      steps {
-        sh '''
-          python3 -m venv venv
-          . venv/bin/activate
-          pip install --upgrade pip
-          pip install -r requirements.txt
-        '''
-      }
+    agent any
+
+    environment {
+        VENV_DIR = "${WORKSPACE}/venv"
     }
-    stage('Test') {
-      steps {
-        sh '''
-          . venv/bin/activate
-          mkdir -p reports
-          pytest --junitxml=reports/junit.xml -q
-        '''
-      }
-      post {
-        always { junit 'reports/junit.xml' }
-      }
+
+    stages {
+
+        stage('Checkout SCM') {
+            steps {
+                git(
+                    url: 'https://github.com/vamshi532/jenkins_project.git',
+                    branch: 'main'
+                )
+            }
+        }
+
+        stage('Setup Python') {
+            steps {
+                sh '''
+                python3 -m venv $VENV_DIR
+                source $VENV_DIR/bin/activate
+                pip install --upgrade pip
+                pip install -r requirements.txt
+                '''
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh '''
+                source $VENV_DIR/bin/activate
+                export PYTHONPATH=$PWD
+                mkdir -p reports
+                pytest --junitxml=reports/junit.xml -q
+                '''
+            }
+            post {
+                always {
+                    junit 'reports/junit.xml'
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh '''
+                source $VENV_DIR/bin/activate
+                echo "Build steps go here"
+                '''
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                archiveArtifacts artifacts: '**/reports/*', allowEmptyArchive: true
+            }
+        }
+
     }
-    stage('Build') {
-      steps {
-        sh 'mkdir -p build && tar -czf build/app.tar.gz src'
-      }
+
+    post {
+        always { echo 'Pipeline finished' }
+        success { echo 'Pipeline succeeded!' }
+        failure { echo 'Pipeline failed!' }
     }
-    stage('Archive') {
-      steps { archiveArtifacts artifacts: 'build/app.tar.gz', fingerprint: true }
-    }
-  }
 }
