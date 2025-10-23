@@ -20,7 +20,7 @@ pipeline {
             steps {
                 sh '''
                 python3 -m venv $VENV_DIR
-                source $VENV_DIR/bin/activate
+                . $VENV_DIR/bin/activate
                 pip install --upgrade pip
                 pip install -r requirements.txt
                 '''
@@ -30,7 +30,7 @@ pipeline {
         stage('Test') {
             steps {
                 sh '''
-                source $VENV_DIR/bin/activate
+                . $VENV_DIR/bin/activate
                 export PYTHONPATH=$PWD
                 mkdir -p reports
                 pytest --junitxml=reports/junit.xml -q
@@ -46,7 +46,7 @@ pipeline {
         stage('Build') {
             steps {
                 sh '''
-                source $VENV_DIR/bin/activate
+                . $VENV_DIR/bin/activate
                 echo "Build steps go here"
                 '''
             }
