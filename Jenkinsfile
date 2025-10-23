@@ -31,7 +31,8 @@ pipeline {
             steps {
                 sh '''
                 . $VENV_DIR/bin/activate
-                export PYTHONPATH=$PWD
+                # Add project folders to PYTHONPATH so Python can find src and routes
+                export PYTHONPATH=$PWD:$PWD/src:$PWD/routes
                 mkdir -p reports
                 pytest --junitxml=reports/junit.xml -q
                 '''
